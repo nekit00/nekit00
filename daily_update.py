@@ -240,6 +240,32 @@ def render_word_block(wotd: tuple[str, str, str | None]) -> str:
 
 
 # ---- README plumbing --------------------------------------------------------
+BLOCKS = ("YEAR", "HOLIDAY", "WORD")
+
+
+def ensure_markers(text: str) -> str:
+    """Adds any missing <!-- NAME:START/END --> markers, so it works even with an old README.
+
+    New blocks go right after the last existing block, or, if there is none,
+    after the first heading (so they appear above the snake).
+    """
+    missing = [n for n in BLOCKS if f"<!-- {n}:START -->" not in text]
+    if not missing:
+        return text
+    skeleton = "\n\n".join(f"<!-- {n}:START -->\n<!-- {n}:END -->" for n in missing)
+
+    ends = [m.end() for n in BLOCKS for m in re.finditer(rf"<!-- {n}:END -->", text)]
+    if ends:
+        pos = max(ends)
+    else:
+        heading = re.search(r"^#.*$", text, re.M)
+        pos = heading.end() if heading else 0
+    prefix, suffix = text[:pos], text[pos:]
+    if not prefix:
+        return f"{skeleton}\n\n{suffix.lstrip()}"
+    return f"{prefix.rstrip()}\n\n{skeleton}\n\n{suffix.lstrip()}"
+
+
 def replace_block(text: str, name: str, content: str) -> str:
     pattern = re.compile(rf"(<!-- {name}:START -->)(.*?)(<!-- {name}:END -->)", re.S)
     if not pattern.search(text):
@@ -259,7 +285,7 @@ def main() -> None:
     (DIST / "year-countdown.svg").write_text(build_svg("light", today), encoding="utf-8")
     (DIST / "year-countdown-dark.svg").write_text(build_svg("dark", today), encoding="utf-8")
 
-    text = README.read_text(encoding="utf-8")
+    text = ensure_markers(README.read_text(encoding="utf-8"))
     text = replace_block(text, "YEAR", render_year_block(today))
 
     holidays = get_holidays(today)
