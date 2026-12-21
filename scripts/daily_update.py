@@ -6,7 +6,7 @@ What it does:
                        from the current date, so on Jan 1 it switches to the next
                        year by itself, no manual work needed.
   2. Holiday of the day - Wikipedia "On this day" feed (free, no API key).
-  3. Word of the day    - Wiktionary Word of the Day feed (free, no API key),
+  3. Word of the day    - today's Wiktionary "Word of the day" page (free, no API key),
                           with a small built-in word list as a fallback.
 
 Only the Python standard library is used. If an API is down, the matching block
@@ -20,8 +20,8 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
-import xml.etree.ElementTree as ET
 from datetime import date, datetime
 from html import unescape
 from pathlib import Path
@@ -37,11 +37,6 @@ HOLIDAY_LANG = "en"              # Wikipedia language for holidays: "en", "ru", 
 MAX_HOLIDAYS = 3                 # how many holidays to show
 REPO = os.environ.get("GITHUB_REPOSITORY", "nekit00/nekit00")
 USER_AGENT = f"profile-readme-updater/1.0 (https://github.com/{REPO})"
-
-WOTD_URL = (
-    "https://en.wiktionary.org/w/api.php"
-    "?action=featuredfeed&feed=wotd&feedformat=atom"
-)
 
 # Used only if the Wiktionary feed is unavailable.
 FALLBACK_WORDS = [
@@ -186,7 +181,7 @@ def get_holidays(today: date) -> list[tuple[str, str | None]] | None:
 
 
 def render_holiday_block(today: date, holidays: list[tuple[str, str | None]]) -> str:
-    lines = [f"### 🎉 Today · {today:%B} {today.day}"]
+    lines = ["### 🎉 It’s a holiday today" if holidays else "### 🎉 Today"]
     if not holidays:
         lines.append("- No notable holidays found for today.")
     for text, link in holidays[:MAX_HOLIDAYS]:
@@ -196,35 +191,70 @@ def render_holiday_block(today: date, holidays: list[tuple[str, str | None]]) ->
 
 
 # ---- 3. word of the day -----------------------------------------------------
+MONTHS = ["January", "February", "March", "April", "May", "June", "July",
+          "August", "September", "October", "November", "December"]
+
+POS = (
+    "phrasal verb|noun|verb|adjective|adverb|preposition|conjunction|interjection|"
+    "pronoun|numeral|determiner|initialism|acronym|abbreviation|proverb|phrase|"
+    "particle|article|contraction|prefix|suffix|symbol|name|idiom|"
+    "n|v|adj|adv|prep|conj|interj|pron|num|det|abbrev"
+)
+WOTD_RE = re.compile(rf"^(?P<word>.+?)\s+(?P<pos>{POS})(?:\s+(?P<rest>.*))?$", re.S)
+
+
+def extract_wotd(html: str) -> tuple[str, str] | None:
+    """Pulls (word, definition) out of a rendered Wiktionary WOTD page.
+
+    The rendered text looks like:
+        "Word of the day for December 20  gnisrap n  (programming) The cognitive process ..."
+    """
+    html = re.sub(r"(?is)<!--.*?-->", " ", html)
+    html = re.sub(r"(?is)<(style|script)\b.*?</\1>", " ", html)  # drop embedded CSS/JS
+    text = clean(html)
+
+    header = re.search(r"Word of the day for [A-Z][a-z]+ \d{1,2}", text)
+    if header:
+        text = text[header.end():]
+    text = re.sub(r"^[\s·•:–—-]+", "", text)
+
+    m = WOTD_RE.match(text)
+    if not m:
+        return None
+    word = m.group("word").strip()
+    definition = (m.group("rest") or "").strip()
+
+    # sanity checks: never publish garbage (CSS leftovers, page chrome, ...)
+    if not re.fullmatch(r"\w[\w'’.\- ]{0,39}", word):
+        return None
+    if re.search(r"[{};]|mw-parser|wotd-", definition):
+        return None
+    return word, truncate(definition, 200)
+
+
 def get_wotd(today: date) -> tuple[str, str, str | None] | None:
-    """Returns (word, definition, link) from the Wiktionary feed."""
-    raw = fetch(WOTD_URL)
+    """Reads today's page: Wiktionary:Word_of_the_day/<year>/<Month>_<day>."""
+    page = f"Wiktionary:Word_of_the_day/{today.year}/{MONTHS[today.month - 1]}_{today.day}"
+    url = (
+        "https://en.wiktionary.org/w/api.php?action=parse&prop=text&format=json"
+        "&formatversion=2&disableeditsection=1&disablelimitreport=1&redirects=1"
+        f"&page={urllib.parse.quote(page)}"
+    )
+    raw = fetch(url)
     if raw is None:
         return None
     try:
-        root = ET.fromstring(raw)
-    except ET.ParseError:
+        html = json.loads(raw)["parse"]["text"]
+    except (ValueError, KeyError, TypeError):
+        print(f"warn: no word-of-the-day page for {page}", file=sys.stderr)
         return None
 
-    ns = {"a": "http://www.w3.org/2005/Atom"}
-    entries = []
-    for e in root.findall("a:entry", ns):
-        word = clean(e.findtext("a:title", "", ns))
-        when = (e.findtext("a:updated", "", ns) or e.findtext("a:published", "", ns) or "")[:10]
-        link_el = e.find("a:link", ns)
-        link = link_el.get("href") if link_el is not None else None
-        summary = clean(e.findtext("a:summary", "", ns) or e.findtext("a:content", "", ns))
-        if word:
-            entries.append((when, word, summary, link))
-    if not entries:
+    parsed = extract_wotd(html)
+    if parsed is None:
+        print("warn: could not parse the word-of-the-day page", file=sys.stderr)
         return None
-
-    todays = [x for x in entries if x[0] == today.isoformat()]
-    when, word, summary, link = todays[0] if todays else max(entries, key=lambda x: x[0])
-
-    if summary.lower().startswith(word.lower()):
-        summary = summary[len(word):].lstrip(" :–—-")
-    return word, truncate(summary, 220), link
+    word, definition = parsed
+    return word, definition, f"https://en.wiktionary.org/wiki/{urllib.parse.quote(word)}"
 
 
 def fallback_wotd(today: date) -> tuple[str, str, str | None]:
@@ -296,7 +326,7 @@ def main() -> None:
 
     wotd = get_wotd(today)
     if wotd is None:
-        print("warn: Wiktionary feed unavailable, using the built-in word list", file=sys.stderr)
+        print("warn: Wiktionary word of the day unavailable, using the built-in word list", file=sys.stderr)
         wotd = fallback_wotd(today)
     text = replace_block(text, "WORD", render_word_block(wotd))
 
