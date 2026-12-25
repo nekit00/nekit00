@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="854" height="84" viewBox="0 0 854 84" role="img" aria-label="8 days until 2027 - 2026 is 97% done">
-  <title>8 days until 2027 - 2026 is 97% done</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="854" height="84" viewBox="0 0 854 84" role="img" aria-label="7 days until 2027 - 2026 is 98% done">
+  <title>7 days until 2027 - 2026 is 98% done</title>
   <style>text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }</style>
   <text x="0" y="16" font-size="12" font-weight="600" letter-spacing="1" fill="#8d96a0">YEAR COUNTDOWN</text>
-  <text x="854" y="16" font-size="12" text-anchor="end" fill="#8d96a0">2026 &#183; 97% done</text>
+  <text x="854" y="16" font-size="12" text-anchor="end" fill="#8d96a0">2026 &#183; 98% done</text>
   <rect x="0" y="26" width="854" height="14" rx="7" fill="#2d333b"/>
-  <rect x="0" y="26" width="835.28" height="14" rx="7" fill="#39d353"/>
-  <text x="0" y="72" font-size="20" font-weight="600" fill="#e6edf3">8 days until 2027</text>
+  <rect x="0" y="26" width="837.62" height="14" rx="7" fill="#39d353"/>
+  <text x="0" y="72" font-size="20" font-weight="600" fill="#e6edf3">7 days until 2027</text>
 </svg>
