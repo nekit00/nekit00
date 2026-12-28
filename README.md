@@ -1,20 +1,20 @@
 ## Hi there 👋
 
 <!-- YEAR:START -->
-![Year countdown](./dist/year-countdown.svg?d=20261227#gh-light-mode-only)
-![Year countdown](./dist/year-countdown-dark.svg?d=20261227#gh-dark-mode-only)
+![Year countdown](./dist/year-countdown.svg?d=20261228#gh-light-mode-only)
+![Year countdown](./dist/year-countdown-dark.svg?d=20261228#gh-dark-mode-only)
 <!-- YEAR:END -->
 
 <!-- HOLIDAY:START -->
 ### 🎉 It’s a holiday today
-- [Christian feast day: Blessed Francesco Spoto](https://en.wikipedia.org/wiki/Beatification)
-- [Christian feast day: Blessed Sára Salkaházi](https://en.wikipedia.org/wiki/Beatification)
-- [Christian feast day: Fabiola](https://en.wikipedia.org/wiki/Saint_Fabiola)
+- [Christian feast day: Abel (Coptic Church)](https://en.wikipedia.org/wiki/Cain_and_Abel)
+- [Christian feast day: Caterina Volpicelli](https://en.wikipedia.org/wiki/Caterina_Volpicelli)
+- [Christian feast day: Gaspar del Bufalo](https://en.wikipedia.org/wiki/Gaspar_del_Bufalo)
 <!-- HOLIDAY:END -->
 
 <!-- WORD:START -->
 ### 📖 Word of the day
-**[ephemeral](https://en.wiktionary.org/wiki/ephemeral)** — lasting for a very short time
+**[petrichor](https://en.wiktionary.org/wiki/petrichor)** — the pleasant smell of rain on dry ground
 <!-- WORD:END -->
 
 ![GitHub Snake](./dist/github-snake.svg?palette=github-light#gh-light-mode-only)
